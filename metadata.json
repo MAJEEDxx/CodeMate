@@ -1,0 +1,6 @@
+{
+  "name": "CodeMate",
+  "description": "Import and edit local HTML, CSS, JavaScript, and Python project files with real-time syntax checking, mistake highlighting, and one-click AI fixes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

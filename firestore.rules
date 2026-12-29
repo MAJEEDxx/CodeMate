@@ -1,0 +1,165 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.darkTheme is bool &&
+             data.fontSizeSp is int && data.fontSizeSp >= 11 && data.fontSizeSp <= 22 &&
+             data.tabSize is int && (data.tabSize == 2 || data.tabSize == 4) &&
+             data.wordWrap is bool &&
+             data.realTimeCheck is bool &&
+             data.autoSaveOnFix is bool &&
+             data.showLineNumbers is bool &&
+             data.autoCloseBrackets is bool &&
+             data.autoIndent is bool &&
+             data.showBeginnerHints is bool &&
+             data.bugsFixed is int && data.bugsFixed >= 0 && data.bugsFixed <= 1000000 &&
+             data.filesCreated is int && data.filesCreated >= 0 && data.filesCreated <= 1000000 &&
+             data.aiBuilds is int && data.aiBuilds >= 0 && data.aiBuilds <= 1000000 &&
+             data.challengesCompleted is int && data.challengesCompleted >= 0 && data.challengesCompleted <= 100000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCloudProject(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.description is string && data.description.size() <= 400 &&
+             data.primaryLanguage in ['html', 'css', 'javascript', 'python', 'json', 'web'] &&
+             data.fileCount is int && data.fileCount >= 0 && data.fileCount <= 25 &&
+             data.files is list && data.files.size() <= 25 &&
+             (data.files.size() == 0 || data.files[0] is map) &&
+             data.fileCount == data.files.size() &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCompletedChallenge(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.challengeKey is string && data.challengeKey.size() >= 1 && data.challengeKey.size() <= 64 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.language in ['html', 'css', 'javascript', 'python'] &&
+             data.score is int && data.score >= 0 && data.score <= 100 &&
+             data.completedAt is timestamp && data.completedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'darkTheme', 'fontSizeSp', 'tabSize',
+                         'wordWrap', 'realTimeCheck', 'autoSaveOnFix', 'showLineNumbers',
+                         'autoCloseBrackets', 'autoIndent', 'showBeginnerHints',
+                         'bugsFixed', 'filesCreated', 'aiBuilds', 'challengesCompleted',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'darkTheme', 'fontSizeSp', 'tabSize',
+                         'wordWrap', 'realTimeCheck', 'autoSaveOnFix', 'showLineNumbers',
+                         'autoCloseBrackets', 'autoIndent', 'showBeginnerHints',
+                         'bugsFixed', 'filesCreated', 'aiBuilds', 'challengesCompleted',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'darkTheme', 'fontSizeSp', 'tabSize',
+                         'wordWrap', 'realTimeCheck', 'autoSaveOnFix', 'showLineNumbers',
+                         'autoCloseBrackets', 'autoIndent', 'showBeginnerHints',
+                         'bugsFixed', 'filesCreated', 'aiBuilds', 'challengesCompleted',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /cloudProjects/{projectId} {
+        allow get: if isOwner(userId) && isValidId(projectId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(projectId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'description', 'primaryLanguage',
+                           'fileCount', 'files', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'description', 'primaryLanguage',
+                           'fileCount', 'files', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCloudProject(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(projectId) &&
+                         isValidCloudProject(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'description', 'primaryLanguage',
+                           'fileCount', 'files', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(projectId);
+      }
+
+      match /challenges/{challengeId} {
+        allow get: if isOwner(userId) && isValidId(challengeId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(challengeId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'challengeKey', 'title', 'language', 'score', 'completedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'challengeKey', 'title', 'language', 'score', 'completedAt'
+                         ]) &&
+                         isValidCompletedChallenge(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(challengeId) &&
+                         isValidCompletedChallenge(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().challengeKey == existing().challengeKey &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'language', 'score', 'completedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(challengeId);
+      }
+    }
+  }
+}

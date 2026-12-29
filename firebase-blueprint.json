@@ -1,0 +1,218 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User editor preferences and coding practice statistics synced under the owner's account.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in CodeMate account card."
+        },
+        "darkTheme": {
+          "type": "boolean",
+          "description": "Whether dark theme is active."
+        },
+        "fontSizeSp": {
+          "type": "integer",
+          "description": "Editor font size in SP (11-22)."
+        },
+        "tabSize": {
+          "type": "integer",
+          "description": "Tab width in spaces (2 or 4)."
+        },
+        "wordWrap": {
+          "type": "boolean",
+          "description": "Whether soft word wrap is enabled."
+        },
+        "realTimeCheck": {
+          "type": "boolean",
+          "description": "Whether real-time syntax checking is enabled."
+        },
+        "autoSaveOnFix": {
+          "type": "boolean",
+          "description": "Whether auto-save runs after one-click fixes."
+        },
+        "showLineNumbers": {
+          "type": "boolean",
+          "description": "Whether line numbers gutter is visible."
+        },
+        "autoCloseBrackets": {
+          "type": "boolean",
+          "description": "Whether brackets and quotes auto-close while typing."
+        },
+        "autoIndent": {
+          "type": "boolean",
+          "description": "Whether pressing Enter preserves and advances indentation."
+        },
+        "showBeginnerHints": {
+          "type": "boolean",
+          "description": "Whether learning tips and explanations appear in the UI."
+        },
+        "bugsFixed": {
+          "type": "integer",
+          "description": "Total diagnostics fixed by the user."
+        },
+        "filesCreated": {
+          "type": "integer",
+          "description": "Total files created or generated."
+        },
+        "aiBuilds": {
+          "type": "integer",
+          "description": "Total AI idea-to-code builds generated."
+        },
+        "challengesCompleted": {
+          "type": "integer",
+          "description": "Total coding practice challenges passed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "darkTheme",
+        "fontSizeSp",
+        "tabSize",
+        "wordWrap",
+        "realTimeCheck",
+        "autoSaveOnFix",
+        "showLineNumbers",
+        "autoCloseBrackets",
+        "autoIndent",
+        "showBeginnerHints",
+        "bugsFixed",
+        "filesCreated",
+        "aiBuilds",
+        "challengesCompleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudProject": {
+      "title": "CloudProject",
+      "description": "Backed-up coding project snapshot containing native map entries for project files.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Project snapshot title."
+        },
+        "description": {
+          "type": "string",
+          "description": "Short project summary."
+        },
+        "primaryLanguage": {
+          "type": "string",
+          "enum": ["html", "css", "javascript", "python", "json", "web"],
+          "description": "Primary language or web bundle type."
+        },
+        "fileCount": {
+          "type": "integer",
+          "description": "Number of files in the snapshot."
+        },
+        "files": {
+          "type": "array",
+          "description": "Bounded list (max 25) of file maps with name, relativePath, language, and content."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "description",
+        "primaryLanguage",
+        "fileCount",
+        "files",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CompletedChallenge": {
+      "title": "CompletedChallenge",
+      "description": "Record of a coding practice challenge completed by the user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "challengeKey": {
+          "type": "string",
+          "description": "Stable identifier of the practice challenge."
+        },
+        "title": {
+          "type": "string",
+          "description": "Challenge title."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["html", "css", "javascript", "python"],
+          "description": "Challenge programming language."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Earned completion score (0-100)."
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "challengeKey",
+        "title",
+        "language",
+        "score",
+        "completedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Per-user editor settings and coding progress counters."
+    },
+    "/users/{userId}/cloudProjects/{projectId}": {
+      "schema": {
+        "$ref": "#/entities/CloudProject"
+      },
+      "description": "User-scoped cloud backups of coding workspaces and AI-generated projects."
+    },
+    "/users/{userId}/challenges/{challengeId}": {
+      "schema": {
+        "$ref": "#/entities/CompletedChallenge"
+      },
+      "description": "User-scoped records of completed coding learning challenges."
+    }
+  }
+}
